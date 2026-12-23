@@ -26,11 +26,23 @@ def extract_users():
 
 
 
-------------------------------------------------------------------------------
+# ------------------------------------------------------------------------------
 # import pandas as pd
 # import requests
 
 # url = 'https://fakestoreapi.com/products'
 # response = requests.get(url)
 # data = response.json()
+# data = pd.json_normalize(data)
+# print(data)
+
+# ----------
+
+# import pandas as pd
+# import requests
+
+# url = 'https://fakestoreapi.com/users'
+# response = requests.get(url)
+# data = response.json()
+# data = pd.json_normalize(data)
 # print(data)
