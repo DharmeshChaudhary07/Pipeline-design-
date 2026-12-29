@@ -4,7 +4,7 @@ from sqlalchemy import create_engine
 host = 'localhost'
 port = 5432
 user = 'postgres'
-password = 'password'
+password = 
 db_name = 'fakestoreDB'
 
 def load_to_postgres(df,table_name):
