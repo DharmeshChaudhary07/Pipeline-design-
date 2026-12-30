@@ -24,36 +24,46 @@ import os
 import pandas as pd
 import requests
 from dotenv import load_dotenv
+import time
+import json
+from datetime import date
 
 load_dotenv()
 token = os.environ["GITHUB_TOKEN"]
-url = 'https://api.github.com/repos/apache/airflow/issues'
-params = {"state": "all", "per_page": 100}
+base_url = 'https://api.github.com/repos/apache/airflow'
 header = {'authorization': f'bearer {token}'}
+os.makedirs('bronze', exist_ok=True)
 
-row = []
-for page in range(10):
-    response = requests.get(url, params=params, headers=header, timeout=10)
-    response.raise_for_status()
-    data = response.json()
+def extract(url, params, name):
+    for page in range(10):
+        for attempt in range(5):
+            try:
+                response = requests.get(url, params=params, headers=header, timeout=30)
+                break
+            except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
+                if attempt == 4:
+                    raise
+                time.sleep(2 ** attempt)
 
-    for item in data:
-        record = {
-            "id": item["id"],
-            "number": item["number"],
-            "title": item["title"],
-            "state": item["state"],
-            "created_at": item["created_at"],
-            "closed_at": item["closed_at"],
-            "is_pr": "pull_request" in item,
-            "user.login": item["user"]["login"],
-            "comment": item["comments"]
-        }
-        row.append(record)
+        remaining = int(response.headers.get('x-ratelimit-remaining'))
+        reset = int(response.headers.get("x-ratelimit-reset")) 
+        # print(remaining)   
+        if remaining == 0:
+            sleeptime = max(reset - time.time(),0) + 5
+            time.sleep(sleeptime)
 
-    next_link = response.links.get('next')
-    if not next_link:
-        break
-    url = next_link['url']
+        response.raise_for_status()
+        data = response.json()
+        
+        with open(f'bronze/{name}_{date.today()}_page_{page + 1}.json', 'w') as f:
+                json.dump(data,f)
+        
+        next_link = response.links.get('next')
+        if not next_link:
+            break
+        url = next_link['url']
+        params = None
 
-print(len(row))
+extract(f'{base_url}/issues', {"state": "all", "per_page": 100}, 'issues')
+extract(f'{base_url}/commits', {"per_page": 100}, 'commits')
+extract(f'{base_url}/contributors', {"per_page": 100}, 'contributors')
